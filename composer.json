@@ -1,0 +1,27 @@
+{
+  "name": "simplesent/laravel",
+  "description": "SimpleSent mail driver, facade and webhooks for Laravel",
+  "keywords": ["simplesent", "laravel", "email", "ses", "transactional-email"],
+  "homepage": "https://simplesent.com",
+  "license": "MIT",
+  "require": {
+    "php": "^8.2",
+    "illuminate/http": "^11.0|^12.0|^13.0",
+    "illuminate/mail": "^11.0|^12.0|^13.0",
+    "illuminate/support": "^11.0|^12.0|^13.0"
+  },
+  "require-dev": {
+    "orchestra/testbench": "^9.0|^10.0|^11.0",
+    "phpunit/phpunit": "^11.0|^12.0"
+  },
+  "autoload": { "psr-4": { "SimpleSent\\Laravel\\": "src/" } },
+  "autoload-dev": { "psr-4": { "SimpleSent\\Laravel\\Tests\\": "tests/" } },
+  "extra": {
+    "laravel": {
+      "providers": ["SimpleSent\\Laravel\\SimpleSentServiceProvider"],
+      "aliases": { "SimpleSent": "SimpleSent\\Laravel\\Facades\\SimpleSent" }
+    }
+  },
+  "scripts": { "test": "phpunit" },
+  "minimum-stability": "stable"
+}
