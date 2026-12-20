@@ -46,6 +46,44 @@ class MailTest extends TestCase
         });
     }
 
+    public function test_template_headers_become_a_template_and_the_body_is_ignored(): void
+    {
+        Http::fake(['api.simplesent.com/*' => Http::response(['id' => 'em_1'], 200)]);
+
+        Mail::html('ignored', function ($m) {
+            $m->to('a@example.com')->subject('');
+            $m->getHeaders()->addTextHeader('X-SimpleSent-Template', 'welcome');
+            $m->getHeaders()->addTextHeader('X-SimpleSent-Variables', '{"NAME":"Ada"}');
+            $m->getHeaders()->addTextHeader('X-Other', 'kept');
+        });
+
+        Http::assertSent(function (Request $r) {
+            $b = $r->data();
+
+            return $b['template'] === ['id' => 'welcome', 'variables' => ['NAME' => 'Ada']]
+                && ! isset($b['html'], $b['text'], $b['subject'])
+                && $b['headers'] === ['X-Other' => 'kept'];
+        });
+    }
+
+    public function test_templates_are_managed_through_the_client(): void
+    {
+        Http::fake(['api.simplesent.com/*' => Http::response(['id' => 't1'], 200)]);
+        $client = app(\SimpleSent\Laravel\SimpleSent::class);
+
+        $client->createTemplate(['name' => 'Welcome', 'html' => '<p>{{{NAME}}}</p>']);
+        $client->publishTemplate('welcome');
+        $client->updateTemplate('a/b', ['subject' => null]);
+
+        $seen = [];
+        Http::assertSent(function (Request $r) use (&$seen) {
+            $seen[] = $r->method().' '.substr($r->url(), strlen('https://api.simplesent.com/v1'));
+
+            return true;
+        });
+        $this->assertSame(['POST /templates', 'POST /templates/welcome/publish', 'PATCH /templates/a%2Fb'], $seen);
+    }
+
     public function test_an_api_error_throws(): void
     {
         Http::fake(['api.simplesent.com/*' => Http::response(['error' => ['code' => 'domain_not_verified', 'message' => 'Verify the domain']], 403)]);

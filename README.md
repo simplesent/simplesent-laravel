@@ -62,6 +62,29 @@ $email['id'];
 Sends are retried on network errors, `429` and `5xx`. Retries are safe: every send carries an idempotency key.
 An API error throws (`Illuminate\Http\Client\RequestException` from the facade, a mailer `TransportException` from `Mail::`).
 
+## Templates
+
+```php
+use SimpleSent\Laravel\Facades\SimpleSent;
+
+SimpleSent::createTemplate(['name' => 'Welcome', 'alias' => 'welcome', 'html' => '<p>Hi {{{NAME}}}</p>',
+    'variables' => [['key' => 'NAME', 'type' => 'string', 'fallback_value' => 'there']]]);
+SimpleSent::publishTemplate('welcome'); // a new template is a draft
+SimpleSent::send(['to' => 'ada@example.com', 'template' => ['id' => 'welcome', 'variables' => ['NAME' => 'Ada']]]);
+```
+
+Through Laravel Mail, add two headers. The body you give the message is ignored, but Laravel needs one:
+
+```php
+Mail::html('.', function ($m) {
+    $m->to('ada@example.com');
+    $m->getHeaders()->addTextHeader('X-SimpleSent-Template', 'welcome');
+    $m->getHeaders()->addTextHeader('X-SimpleSent-Variables', json_encode(['NAME' => 'Ada']));
+});
+```
+
+Also available: `getTemplate`, `listTemplates`, `updateTemplate`, `duplicateTemplate`, `deleteTemplate`.
+
 ## Webhooks
 
 Set `SIMPLESENT_WEBHOOK_SECRET` (starts with `whsec_`) and add `https://your-app.com/simplesent/webhook` in SimpleSent.
